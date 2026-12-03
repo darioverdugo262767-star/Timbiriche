@@ -31,11 +31,6 @@ public final class FachadaPresentacionPartida extends SujetoObservado
     }
 
     @Override
-    public void realizarJugada(int x, int y) {
-        control.realizarJugada(x, y);
-    }
-
-    @Override
     public int getColumnasNodos() {
         return control.getColumnasNodos();
     }

@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Entrada unica al modelo. Notifica cambios mediante Observer.
  */
-public final class FachadaModeloPartida extends SujetoObservado
+public final class FachadaModeloPartida 
         implements IConsultaModelo, IOperacionesModelo {
 
     private final ControlPartida controlPartida = new ControlPartida();
@@ -16,18 +16,16 @@ public final class FachadaModeloPartida extends SujetoObservado
     @Override
     public void seleccionarPunto(int x, int y) {
         controlPartida.seleccionarPunto(x, y);
-        notificarObservadores();
-    }
-
-    @Override
-    public void realizarJugada(int x, int y) {
-        seleccionarPunto(x, y);
     }
 
     @Override
     public void setPartida(List<String> nombres, List<Color> colores) {
         controlPartida.setPartida(nombres, colores);
-        notificarObservadores();
+    }
+    
+    @Override
+    public boolean realizarJugada(String jugador, int x1, int y1, int x2, int y2) {
+        return controlPartida.realizarJugada(jugador, x1, y1, x2, y2);
     }
 
     public ControlPartida getControlPartida() {

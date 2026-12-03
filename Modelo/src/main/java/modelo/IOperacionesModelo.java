@@ -10,7 +10,7 @@ public interface IOperacionesModelo {
 
     void seleccionarPunto(int x, int y);
 
-    void realizarJugada(int x, int y);
+    boolean realizarJugada(String jugador, int x1, int y1, int x2, int y2);
 
     void setPartida(List<String> nombres, List<Color> colores);
 }

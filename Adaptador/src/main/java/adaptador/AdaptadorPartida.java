@@ -1,0 +1,135 @@
+package adaptador;
+
+import Contratos.INotificacionesP2P;
+import Contratos.TipoMensajeP2P;
+import java.util.ArrayList;
+import java.util.List;
+import modelo.ColaJugadasEntrada;
+import modelo.ColaJugadasSalida;
+import modelo.IJugada;
+import modelo.JugadaDTO;
+import modelo.ObservadorCola;
+
+/**
+ *
+ * @author Dario
+ */
+public class AdaptadorPartida implements INotificacionesP2P, ObservadorCola {
+
+//    private final FachadaP2P p2p;
+    private final String jugadorLocal;
+    private final ColaJugadasEntrada colaEntrada;
+    private final ColaJugadasSalida colaSalida;
+    private final List<String> destinatarios;
+
+    public AdaptadorPartida(
+//            FachadaP2P p2p,
+            String jugadorLocal,
+            ColaJugadasEntrada colaEntrada,
+            ColaJugadasSalida colaSalida,
+            List<String> destinatarios) {
+//        this.p2p = p2p;
+        this.jugadorLocal = jugadorLocal;
+        this.colaEntrada = colaEntrada;
+        this.colaSalida = colaSalida;
+        this.destinatarios = destinatarios != null ? new ArrayList<>(destinatarios) : new ArrayList<>();
+
+        if (this.colaSalida != null) {
+            this.colaSalida.agregarObservador(this);
+        }
+//        if (this.p2p != null) {
+//            this.p2p.configurarNotificaciones(this);
+//        }
+    }
+
+    @Override
+    public void mensajeRecibido(String remitente, TipoMensajeP2P tipo, String datos) {
+        if (datos == null || datos.isBlank() || colaEntrada == null) {
+            return;
+        }
+
+        if (tipo == TipoMensajeP2P.MOVIMIENTO) {
+            String[] partes = datos.split(",");
+            if (partes.length < 5) {
+                return;
+            }
+            try {
+                String jugador = partes[0].trim();
+                int x1 = Integer.parseInt(partes[1].trim());
+                int y1 = Integer.parseInt(partes[2].trim());
+                Integer x2 = Integer.parseInt(partes[3].trim());
+                Integer y2 = Integer.parseInt(partes[4].trim());
+
+                IJugada jugada = crearJugada(jugador, x1, y1, x2, y2);
+                if (jugada != null) {
+                    colaEntrada.encolar(jugada);
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        } else if (tipo == TipoMensajeP2P.SELECCION_PUNTO) {
+            String[] partes = datos.split(",");
+            if (partes.length < 3) {
+                return;
+            }
+            try {
+                String jugador = partes[0].trim();
+                int x1 = Integer.parseInt(partes[1].trim());
+                int y1 = Integer.parseInt(partes[2].trim());
+
+                IJugada jugada = crearJugada(jugador, x1, y1, null, null);
+                if (jugada != null) {
+                    colaEntrada.encolar(jugada);
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+    }
+
+    @Override
+    public void participanteInactivo(String jugador) {
+        if (jugador != null) {
+            destinatarios.remove(jugador);
+        }
+    }
+
+//    public void enviarPendientes() {
+//        if (colaSalida == null || p2p == null) {
+//            return;
+//        }
+//        IJugada jugada;
+//        while ((jugada = colaSalida.desencolar()) != null) {
+//            TipoMensajeP2P tipo = jugada.esCompleta()
+//                    ? TipoMensajeP2P.MOVIMIENTO
+//                    : TipoMensajeP2P.SELECCION_PUNTO;
+//            String info = serializarJugada(jugada);
+//
+//            for (String destinatario : destinatarios) {
+//                if (destinatario != null && !destinatario.equals(jugadorLocal)) {
+//                    p2p.enviarMensaje(destinatario, tipo, info);
+//                }
+//            }
+//        }
+//    }
+
+    public IJugada crearJugada(String jugador, int x1, int y1, Integer x2, Integer y2) {
+        return new JugadaDTO(jugador, x1, y1, x2, y2);
+    }
+
+//    @Override
+//    public void jugadaAgregada() {
+//        enviarPendientes();
+//    }
+
+    private String serializarJugada(IJugada jugada) {
+        String jugador = jugada.getJugador() != null ? jugada.getJugador() : jugadorLocal;
+        if (jugada.esCompleta()) {
+            return jugador + "," + jugada.getX1() + "," + jugada.getY1() + "," + jugada.getX2() + "," + jugada.getY2();
+        }
+        return jugador + "," + jugada.getX1() + "," + jugada.getY1();
+    }
+
+    @Override
+    public void jugadaAgregada() {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
+}

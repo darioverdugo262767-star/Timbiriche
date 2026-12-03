@@ -7,5 +7,4 @@ public interface IOperacionesModelo {
 
     void seleccionarPunto(int x, int y);
 
-    void realizarJugada(int x, int y);
 }

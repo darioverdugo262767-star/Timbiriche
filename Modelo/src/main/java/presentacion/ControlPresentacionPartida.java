@@ -29,10 +29,6 @@ public final class ControlPresentacionPartida {
         operacionesModelo.seleccionarPunto(x, y);
     }
 
-    public void realizarJugada(int x, int y) {
-        operacionesModelo.realizarJugada(x, y);
-    }
-
     public List<JugadorVista> obtenerVistaMarcador() {
         return prepararMarcador();
     }

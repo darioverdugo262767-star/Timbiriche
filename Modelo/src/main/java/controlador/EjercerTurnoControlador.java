@@ -25,10 +25,4 @@ public final class EjercerTurnoControlador {
             operacionesModelo.seleccionarPunto(x, y);
         }
     }
-
-    public void realizarJugada(int x, int y) {
-        if (operacionesModelo != null) {
-            operacionesModelo.realizarJugada(x, y);
-        }
-    }
 }

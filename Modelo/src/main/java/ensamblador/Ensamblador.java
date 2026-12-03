@@ -19,7 +19,7 @@ public final class Ensamblador {
     public void ensamblar() {
         FachadaModeloPartida modelo = new FachadaModeloPartida();
         FachadaPresentacionPartida presentacion = new FachadaPresentacionPartida(modelo, modelo);
-        modelo.agregarObservador(presentacion);
+        modelo.getControlPartida().agregarObservador(presentacion);
         EjercerTurnoControlador controlador = new EjercerTurnoControlador(presentacion);
  
         List<String> nombres = List.of("Pepe", "Maria");
