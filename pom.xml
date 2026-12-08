@@ -12,6 +12,7 @@
         <module>Mensajeria</module>
         <module>Contratos</module>
         <module>Adaptador</module>
+        <module>P2P</module>
     </modules>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
