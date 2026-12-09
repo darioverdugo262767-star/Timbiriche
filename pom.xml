@@ -12,6 +12,9 @@
         <module>Mensajeria</module>
         <module>Contratos</module>
         <module>Adaptador</module>
+        <module>P2P</module>
+        <module>DirectorioP2P</module>
+        <module>ExeTimbiriche</module>
     </modules>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

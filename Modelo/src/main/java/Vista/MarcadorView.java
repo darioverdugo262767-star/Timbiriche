@@ -32,19 +32,24 @@ public class MarcadorView extends JPanel implements Observador {
     Interfaz con los metodos para obtener el estado actual del modelo.
     */
     private IConsultaModelo modelo;
-    
-    /* 
+
+    /*
     Lista simple para mantener las tarjetas en orden visual.
     */
     private final List<TarjetaJugador> listaTarjetas = new ArrayList<>();
-    
+
     /*
     Jugador local de la vista.
     */
     private String jugadorLocal;
 
+    /*
+    Accion a ejecutar al presionar el boton de salir.
+    */
+    private Runnable onSalir;
+
     /**
-     * Contructor de la vista.
+     * Constructor de la vista.
      */
     public MarcadorView() {
         setBackground(Color.BLACK);
@@ -59,7 +64,7 @@ public class MarcadorView extends JPanel implements Observador {
         this.modelo = modelo;
         inicializarInterfaz();
     }
-    
+
     /**
      * Asigna el jugador local a la vista.
      * @param jugadorLocal jugador perteneciente a la vista.
@@ -69,6 +74,14 @@ public class MarcadorView extends JPanel implements Observador {
         if (modelo != null) {
             inicializarInterfaz();
         }
+    }
+
+    /**
+     * Asigna la accion a ejecutar al presionar el boton de la puerta.
+     * @param onSalir Runnable con la logica de salida limpia.
+     */
+    public void setOnSalir(Runnable onSalir) {
+        this.onSalir = onSalir;
     }
 
     /**
@@ -93,10 +106,10 @@ public class MarcadorView extends JPanel implements Observador {
         }
         return ordenados;
     }
-    
-     /**
-     * Metodo que inicializa la interfaz dibujando las tarjetas de los 
-     * jugadores dependiendo de cuando jugadores se encuentran y su informacion.
+
+    /**
+     * Metodo que inicializa la interfaz dibujando las tarjetas de los
+     * jugadores dependiendo de cuantos jugadores se encuentran y su informacion.
      */
     private void inicializarInterfaz() {
         if (modelo == null) {
@@ -109,7 +122,7 @@ public class MarcadorView extends JPanel implements Observador {
         }
 
         jugadores = ordenarConLocalPrimero(jugadores);
-        
+
         listaTarjetas.clear();
 
         for (JugadorVista j : jugadores) {
@@ -138,7 +151,15 @@ public class MarcadorView extends JPanel implements Observador {
             abajoDerecha = t4;
         }
 
-        JPanel panelNorte = crearFilaContainer(arribaIzquierda, crearBoton("🚪"), arribaDerecha);
+        JButton btnSalir = crearBoton("🚪");
+        btnSalir.addActionListener(e -> {
+            btnSalir.setEnabled(false);
+            if (onSalir != null) {
+                onSalir.run();
+            }
+        });
+
+        JPanel panelNorte = crearFilaContainer(arribaIzquierda, btnSalir, arribaDerecha);
         JPanel panelSur = crearFilaContainer(abajoIzquierda, crearBoton("🚩"), abajoDerecha);
 
         java.awt.Component centroActual = null;
@@ -160,7 +181,7 @@ public class MarcadorView extends JPanel implements Observador {
     }
 
     /**
-     * Crea un contenedor con filas para facilitar el acomomodo de componentes en la vista.
+     * Crea un contenedor con filas para facilitar el acomodo de componentes en la vista.
      * @param izq Contenedor izquierdo.
      * @param centro Contenedor centro.
      * @param der Contenedor derecho.
@@ -192,9 +213,7 @@ public class MarcadorView extends JPanel implements Observador {
 
     /**
      * Crea los botones secundarios.
-     * @param icono El icono que tendra el boton. 
-     * (Es string por que el emoji queda muy bien en el boton y no tenemos
-     * que estar ajustando los tamaños de supuestas imagenes)
+     * @param icono El icono que tendra el boton.
      * @return El boton creado.
      */
     private JButton crearBoton(String icono) {
@@ -218,7 +237,7 @@ public class MarcadorView extends JPanel implements Observador {
     }
 
     /**
-     * Notificación del Observer: recorre la lista de tarjetas de manera directa.
+     * Notificacion del Observer: recorre la lista de tarjetas de manera directa.
      */
     @Override
     public void actualizar() {
@@ -236,43 +255,49 @@ public class MarcadorView extends JPanel implements Observador {
         for (TarjetaJugador tarjeta : listaTarjetas) {
             String nombreJugador = tarjeta.getNombreJugador();
             boolean esSuTurno = (turnoActual != null && turnoActual.equals(nombreJugador));
-            
-            int puntaje = 0;
+
+            int puntaje = tarjeta.getPuntajeActual();
+            boolean sigueActivo = false;
             if (jugadoresModelo != null) {
                 for (JugadorVista j : jugadoresModelo) {
                     if (j.nombre().equals(nombreJugador)) {
                         puntaje = j.puntuacion();
+                        sigueActivo = true;
                         break;
                     }
                 }
             }
-            
-            tarjeta.actualizarDatos(puntaje, esSuTurno);
+
+            tarjeta.actualizarDatos(puntaje, esSuTurno, sigueActivo);
         }
         repaint();
     }
 
     /**
-     * Representación visual de la tarjeta del jugador.
+     * Representacion visual de la tarjeta del jugador.
      */
     private static class TarjetaJugador extends JPanel {
 
         private final JugadorVista jugador;
+        private final JLabel lblNombre;
         private final JLabel lblPuntaje;
+        private int puntajeActual;
         private boolean esSuTurno;
+        private boolean activo = true;
 
         public TarjetaJugador(JugadorVista jugador) {
             this.jugador = jugador;
+            this.puntajeActual = jugador.puntuacion();
             setOpaque(false);
             setLayout(new FlowLayout(FlowLayout.LEFT, 10, 5));
-            setPreferredSize(new Dimension(180, 48));
+            setPreferredSize(new Dimension(210, 48));
 
             JPanel avatarPanel = new JPanel() {
                 @Override
                 protected void paintComponent(Graphics g) {
                     Graphics2D g2 = (Graphics2D) g.create();
                     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    g2.setColor(Color.WHITE);
+                    g2.setColor(activo ? Color.WHITE : Color.GRAY);
                     g2.fillOval(0, 0, getWidth(), getHeight());
                     g2.dispose();
                     super.paintComponent(g);
@@ -286,11 +311,11 @@ public class MarcadorView extends JPanel implements Observador {
             lblFoto.setFont(new Font("SansSerif", Font.PLAIN, 18));
             avatarPanel.add(lblFoto);
 
-            JLabel lblNombre = new JLabel(jugador.nombre());
-            lblNombre.setFont(new Font("SansSerif", Font.BOLD, 17));
+            lblNombre = new JLabel(jugador.nombre());
+            lblNombre.setFont(new Font("SansSerif", Font.BOLD, 16));
             lblNombre.setForeground(Color.BLACK);
 
-            lblPuntaje = new JLabel(String.valueOf(jugador.puntuacion()));
+            lblPuntaje = new JLabel(String.valueOf(puntajeActual));
             lblPuntaje.setFont(new Font("SansSerif", Font.BOLD, 22));
             lblPuntaje.setForeground(Color.WHITE);
 
@@ -308,13 +333,30 @@ public class MarcadorView extends JPanel implements Observador {
         }
 
         /**
+         * Obtiene el ultimo puntaje registrado de la tarjeta.
+         * @return puntaje actual.
+         */
+        public int getPuntajeActual() {
+            return puntajeActual;
+        }
+
+        /**
          * Metodo para actualizar los datos de la tarjeta.
          * @param puntaje El puntaje del jugador.
          * @param esSuTurno Bandera para saber si es turno del jugador.
+         * @param activo Indica si el jugador sigue en la partida.
          */
-        public void actualizarDatos(int puntaje, boolean esSuTurno) {
+        public void actualizarDatos(int puntaje, boolean esSuTurno, boolean activo) {
+            this.puntajeActual = puntaje;
             this.lblPuntaje.setText(String.valueOf(puntaje));
-            this.esSuTurno = esSuTurno;
+            this.esSuTurno = esSuTurno && activo;
+            this.activo = activo;
+
+            if (!activo) {
+                this.lblNombre.setText(jugador.nombre() + " (Salió)");
+                this.lblNombre.setForeground(Color.LIGHT_GRAY);
+                this.lblPuntaje.setForeground(Color.LIGHT_GRAY);
+            }
             repaint();
         }
 
@@ -326,10 +368,10 @@ public class MarcadorView extends JPanel implements Observador {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(jugador.color());
+            g2.setColor(activo ? jugador.color() : new Color(65, 65, 65));
             g2.fillRoundRect(0, 0, getWidth(), getHeight(), 38, 38);
 
-            if (esSuTurno) {
+            if (esSuTurno && activo) {
                 g2.setColor(Color.WHITE);
                 g2.setStroke(new BasicStroke(3.5f));
                 g2.drawRoundRect(2, 2, getWidth() - 4, getHeight() - 4, 38, 38);
@@ -338,6 +380,7 @@ public class MarcadorView extends JPanel implements Observador {
             super.paintComponent(g);
         }
     }
+
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents

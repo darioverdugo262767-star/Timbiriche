@@ -24,9 +24,14 @@
             <artifactId>Libreria</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>P2P</artifactId>
+            <version>${project.version}</version>
+        </dependency>
     </dependencies>
     <properties>
-        <maven.compiler.release>25</maven.compiler.release>
+        <maven.compiler.release>23</maven.compiler.release>
         <exec.mainClass>itson.adaptador.Adaptador</exec.mainClass>
     </properties>
 </project>

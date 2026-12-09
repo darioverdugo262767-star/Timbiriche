@@ -58,7 +58,7 @@ public final class ScoreView extends JPanel implements Observador {
             return;
         }
         mostrada = true;
-        invocarPantalla();
+        javax.swing.SwingUtilities.invokeLater(this::invocarPantalla);
     }
 
     /**
@@ -72,6 +72,7 @@ public final class ScoreView extends JPanel implements Observador {
         titulo.setForeground(Color.WHITE);
         titulo.setFont(new Font("SansSerif", Font.BOLD, 30));
         add(titulo, BorderLayout.NORTH);
+
         JPanel resultados = new JPanel(new GridLayout(0, 1, 6, 6));
         resultados.setBackground(Color.BLACK);
         for (JugadorVista jugador : consultaModelo.getJugadores()) {
@@ -83,6 +84,7 @@ public final class ScoreView extends JPanel implements Observador {
         add(resultados, BorderLayout.CENTER);
         revalidate();
         repaint();
+
         if (ventana == null) {
             ventana = new JFrame("Timbiriche - Resultado final");
             ventana.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -91,5 +93,6 @@ public final class ScoreView extends JPanel implements Observador {
             ventana.add(this);
         }
         ventana.setVisible(true);
+        ventana.toFront();
     }
 }

@@ -2,6 +2,7 @@ package adaptador;
 
 import Contratos.INotificacionesP2P;
 import Contratos.TipoMensajeP2P;
+import P2P.FachadaP2P;
 import java.util.ArrayList;
 import java.util.List;
 import modelo.ColaJugadasEntrada;
@@ -16,19 +17,19 @@ import modelo.ObservadorCola;
  */
 public class AdaptadorPartida implements INotificacionesP2P, ObservadorCola {
 
-//    private final FachadaP2P p2p;
+    private final FachadaP2P p2p;
     private final String jugadorLocal;
     private final ColaJugadasEntrada colaEntrada;
     private final ColaJugadasSalida colaSalida;
     private final List<String> destinatarios;
 
     public AdaptadorPartida(
-//            FachadaP2P p2p,
+            FachadaP2P p2p,
             String jugadorLocal,
             ColaJugadasEntrada colaEntrada,
             ColaJugadasSalida colaSalida,
             List<String> destinatarios) {
-//        this.p2p = p2p;
+        this.p2p = p2p;
         this.jugadorLocal = jugadorLocal;
         this.colaEntrada = colaEntrada;
         this.colaSalida = colaSalida;
@@ -37,14 +38,20 @@ public class AdaptadorPartida implements INotificacionesP2P, ObservadorCola {
         if (this.colaSalida != null) {
             this.colaSalida.agregarObservador(this);
         }
-//        if (this.p2p != null) {
-//            this.p2p.configurarNotificaciones(this);
-//        }
+        if (this.p2p != null) {
+            this.p2p.configurarNotificaciones(this);
+        }
     }
 
     @Override
     public void mensajeRecibido(String remitente, TipoMensajeP2P tipo, String datos) {
         if (datos == null || datos.isBlank() || colaEntrada == null) {
+            return;
+        }
+
+        if (datos.startsWith("SALIR|")) {
+            String jugadorSaliente = datos.substring("SALIR|".length()).trim();
+            participanteInactivo(jugadorSaliente.isEmpty() ? remitente : jugadorSaliente);
             return;
         }
 
@@ -87,38 +94,45 @@ public class AdaptadorPartida implements INotificacionesP2P, ObservadorCola {
 
     @Override
     public void participanteInactivo(String jugador) {
-        if (jugador != null) {
-            destinatarios.remove(jugador);
+        if (jugador == null || jugador.isBlank()) {
+            return;
+        }
+        boolean estabaActivo = destinatarios.remove(jugador);
+        if (estabaActivo && colaEntrada != null) {
+            IJugada abandono = crearJugada(jugador, -1, -1, null, null);
+            if (abandono != null) {
+                colaEntrada.encolar(abandono);
+            }
         }
     }
 
-//    public void enviarPendientes() {
-//        if (colaSalida == null || p2p == null) {
-//            return;
-//        }
-//        IJugada jugada;
-//        while ((jugada = colaSalida.desencolar()) != null) {
-//            TipoMensajeP2P tipo = jugada.esCompleta()
-//                    ? TipoMensajeP2P.MOVIMIENTO
-//                    : TipoMensajeP2P.SELECCION_PUNTO;
-//            String info = serializarJugada(jugada);
-//
-//            for (String destinatario : destinatarios) {
-//                if (destinatario != null && !destinatario.equals(jugadorLocal)) {
-//                    p2p.enviarMensaje(destinatario, tipo, info);
-//                }
-//            }
-//        }
-//    }
+    public void enviarPendientes() {
+        if (colaSalida == null || p2p == null) {
+            return;
+        }
+        IJugada jugada;
+        while ((jugada = colaSalida.desencolar()) != null) {
+            TipoMensajeP2P tipo = jugada.esCompleta()
+                    ? TipoMensajeP2P.MOVIMIENTO
+                    : TipoMensajeP2P.SELECCION_PUNTO;
+            String info = serializarJugada(jugada);
+
+            for (String destinatario : destinatarios) {
+                if (destinatario != null && !destinatario.equals(jugadorLocal)) {
+                    p2p.enviarMensaje(destinatario, tipo, info);
+                }
+            }
+        }
+    }
 
     public IJugada crearJugada(String jugador, int x1, int y1, Integer x2, Integer y2) {
         return new JugadaDTO(jugador, x1, y1, x2, y2);
     }
 
-//    @Override
-//    public void jugadaAgregada() {
-//        enviarPendientes();
-//    }
+    @Override
+    public void jugadaAgregada() {
+        enviarPendientes();
+    }
 
     private String serializarJugada(IJugada jugada) {
         String jugador = jugada.getJugador() != null ? jugada.getJugador() : jugadorLocal;
@@ -126,10 +140,5 @@ public class AdaptadorPartida implements INotificacionesP2P, ObservadorCola {
             return jugador + "," + jugada.getX1() + "," + jugada.getY1() + "," + jugada.getX2() + "," + jugada.getY2();
         }
         return jugador + "," + jugada.getX1() + "," + jugada.getY1();
-    }
-
-    @Override
-    public void jugadaAgregada() {
-        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 }

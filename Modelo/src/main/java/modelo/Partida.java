@@ -74,4 +74,8 @@ public final class Partida {
         }
         return Collections.unmodifiableList(ganadores);
     }
+    
+    public boolean eliminarJugador(Jugador jugador) {
+        return jugadores.remove(jugador);
+    }
 }

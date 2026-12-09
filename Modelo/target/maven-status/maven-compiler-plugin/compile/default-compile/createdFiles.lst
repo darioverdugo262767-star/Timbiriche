@@ -5,7 +5,6 @@ Observer\Observador.class
 modelo\Linea.class
 presentacion\IConsultaModelo.class
 presentacion\ControlPresentacionPartida.class
-com\mycompany\timbiriche\Timbiriche.class
 modelo\ObservadorCola.class
 presentacion\PuntoVista.class
 modelo\ColaJugadasEntrada.class
@@ -13,7 +12,6 @@ presentacion\CuadroVista.class
 modelo\ColaJugadasSalida.class
 Vista\TableroView.class
 modelo\JugadaDTO.class
-ensamblador\Ensamblador.class
 Vista\MarcadorView$TarjetaJugador$1.class
 modelo\Cuadro.class
 Observer\SujetoObservado.class
