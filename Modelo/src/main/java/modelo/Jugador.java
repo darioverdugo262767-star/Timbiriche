@@ -4,7 +4,6 @@ import java.awt.Color;
 
 /**
  * Clase del modelo que representa a un jugador.
- *
  * @author jesus
  */
 public class Jugador {
@@ -31,7 +30,6 @@ public class Jugador {
 
     /**
      * Contructor del jugador.
-     *
      * @param nombre Nombre del jugador.
      * @param color Color del jugador.
      * @param imagen Imagen del jugador.
@@ -45,7 +43,6 @@ public class Jugador {
 
     /**
      * Obtiene el nombre del jugador.
-     *
      * @return nombre del jugador.
      */
     public String getNombre() {
@@ -54,7 +51,6 @@ public class Jugador {
 
     /**
      * Obtiene el color del jugador.
-     *
      * @return color del jugador.
      */
     public Color getColor() {
@@ -63,7 +59,6 @@ public class Jugador {
 
     /**
      * Obtiene la imagen del jugador.
-     *
      * @return la imagen del jugador.
      */
     public byte[] getImagen() {
@@ -72,7 +67,6 @@ public class Jugador {
 
     /**
      * Obtiene la puntuacion del jugador.
-     *
      * @return puntuacion del jugador.
      */
     public int getPuntuacion() {
@@ -81,7 +75,6 @@ public class Jugador {
 
     /**
      * Actualiza la puntuacion del jugador.
-     *
      * @param puntuacion nuevo valor de la puntuacion.
      */
     public void setPuntuacion(int puntuacion) {
@@ -90,7 +83,6 @@ public class Jugador {
 
     /**
      * Asigna el nombre del jugador.
-     *
      * @param nombre nombre a asignar.
      */
     public void setNombre(String nombre) {
@@ -99,7 +91,6 @@ public class Jugador {
 
     /**
      * Asigna el color del jugador.
-     *
      * @param color color a asignar.
      */
     public void setColor(Color color) {
@@ -108,7 +99,6 @@ public class Jugador {
 
     /**
      * Asigna la imagen del jugador.
-     *
      * @param imagen imagen a asignar.
      */
     public void setImagen(byte[] imagen) {
