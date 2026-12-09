@@ -14,6 +14,20 @@ public class DatosPeer {
     private final int puerto;
     private final String idPartida;
 
+    /**
+     * Crea un peer con los datos necesarios para identificarlo
+     * y establecer su comunicación dentro de una partida.
+     *
+     * @param idPeer      Identificador del peer.
+     * @param jugador     Jugador asociado al peer.
+     * @param direccionIP Dirección IP del peer.
+     * @param puerto      Puerto de comunicación.
+     * @param idPartida   Identificador de la partida.
+     * @throws NullPointerException     Si algún parámetro de texto es nulo.
+     * @throws IllegalArgumentException Si la dirección IP está vacía
+     *                                  o el puerto se encuentra fuera del rango
+     *                                  permitido.
+     */
     public DatosPeer(String idPeer, String jugador, String direccionIP,
             int puerto, String idPartida) {
         this.idPeer = Objects.requireNonNull(idPeer, "idPeer");
@@ -29,22 +43,47 @@ public class DatosPeer {
         this.puerto = puerto;
     }
 
+    /**
+     * Obtiene el identificador del peer.
+     *
+     * @return Identificador del peer.
+     */
     public String getIdPeer() {
         return idPeer;
     }
 
+    /**
+     * Obtiene el jugador asociado al peer.
+     *
+     * @return Jugador asociado.
+     */
     public String getJugador() {
         return jugador;
     }
 
+    /**
+     * Obtiene la dirección IP del peer.
+     *
+     * @return Dirección IP.
+     */
     public String getDireccionIP() {
         return direccionIP;
     }
 
+    /**
+     * Obtiene el puerto de comunicación del peer.
+     *
+     * @return Puerto de comunicación.
+     */
     public int getPuerto() {
         return puerto;
     }
 
+    /**
+     * Obtiene el identificador de la partida a la que pertenece el peer.
+     *
+     * @return Identificador de la partida.
+     */
     public String getIdPartida() {
         return idPartida;
     }
