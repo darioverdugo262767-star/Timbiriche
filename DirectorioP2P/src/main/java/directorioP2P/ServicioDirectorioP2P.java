@@ -11,28 +11,75 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- *
+ * Servidor TCP centralizado de descubrimiento y gestión de salas P2P.
+ * Administra el registro, búsqueda y listado de peers activos por partida.
  * @author Dario
  */
 public class ServicioDirectorioP2P {
 
+    /*
+    Límite máximo de jugadores admitidos por partida.
+    */
     private static final int MAX_JUGADORES = 4;
 
+    /*
+    Dirección IP de escucha del servidor.
+    */
     private String ip;
+    
+    /*
+    Puerto TCP de escucha del servidor.
+    */
     private int puerto;
+    
+    /*
+    Socket servidor que acepta conexiones entrantes.
+    */
     private ServerSocket serverSocket;
+    
+    /*
+    Hilo principal encargado de aceptar clientes.
+    */
     private Thread hiloServidor;
+    
+    /*
+    Indica si el servidor se encuentra en ejecución.
+    */
     private volatile boolean activo;
 
+    /*
+    Lista serializada de peers registrados en la partida actual.
+    */
     private List<String> peersRegistrados;
+    
+    /*
+    Identificador de la partida activa en curso.
+    */
     private String idPartidaActual;
+    
+    /*
+    Contador consecutivo para generar identificadores de partida.
+    */
     private int consecutivoPartida;
+    
+    /*
+    Indica si la partida ya inició y cerró admisión a nuevos jugadores.
+    */
     private boolean partidaIniciada;
 
+    /**
+     * Construye el servicio escuchando en todas las interfaces locales.
+     * @param puerto puerto TCP de escucha.
+     */
     public ServicioDirectorioP2P(int puerto) {
         this("0.0.0.0", puerto);
     }
 
+    /**
+     * Construye el servicio en una IP y puerto específicos.
+     * @param ip dirección IP de escucha.
+     * @param puerto puerto TCP de escucha.
+     */
     public ServicioDirectorioP2P(String ip, int puerto) {
         this.ip = (ip == null || ip.isBlank()) ? "0.0.0.0" : ip;
         this.puerto = puerto;
@@ -42,6 +89,9 @@ public class ServicioDirectorioP2P {
         this.partidaIniciada = false;
     }
 
+    /**
+     * Inicia el socket servidor y el hilo de aceptación de conexiones.
+     */
     public synchronized void iniciar() {
         if (activo) {
             return;
@@ -59,6 +109,9 @@ public class ServicioDirectorioP2P {
         }
     }
 
+    /**
+     * Detiene el servidor y cierra su socket de escucha.
+     */
     public synchronized void detener() {
         activo = false;
         if (serverSocket != null && !serverSocket.isClosed()) {
@@ -69,10 +122,17 @@ public class ServicioDirectorioP2P {
         }
     }
 
+    /**
+     * Obtiene el puerto TCP asignado al servidor.
+     * @return puerto de escucha.
+     */
     public int getPuerto() {
         return puerto;
     }
 
+    /**
+     * Bucle de aceptación que delega cada conexión entrante a un hilo independiente.
+     */
     private void aceptarConexiones() {
         while (activo) {
             try {
@@ -88,6 +148,10 @@ public class ServicioDirectorioP2P {
         }
     }
 
+    /**
+     * Lee la petición de un cliente, la procesa y envía la respuesta por el socket.
+     * @param cliente socket conectado del cliente.
+     */
     private void atenderCliente(Socket cliente) {
         try (Socket socket = cliente;
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
@@ -103,6 +167,11 @@ public class ServicioDirectorioP2P {
         }
     }
 
+    /**
+     * Interpreta y ejecuta el comando recibido (REGISTRAR, BUSCAR, LISTAR, etc.).
+     * @param solicitud línea de comando en formato {@code COMANDO|PAYLOAD}.
+     * @return respuesta resultante para el cliente.
+     */
     private synchronized String procesarSolicitud(String solicitud) {
         String[] partes = solicitud.split("\\|", 2);
         String comando = partes[0].trim().toUpperCase();
@@ -148,6 +217,11 @@ public class ServicioDirectorioP2P {
         }
     }
 
+    /**
+     * Valida e inscribe un nuevo peer en la partida actual.
+     * @param registro datos del peer en formato {@code idPeer,jugador,ip,puerto}.
+     * @return {@code OK|idPartida} o mensaje de error.
+     */
     private String registrarPeer(String registro) {
         if (partidaIniciada && peersRegistrados.isEmpty()) {
             partidaIniciada = false;
@@ -191,6 +265,11 @@ public class ServicioDirectorioP2P {
         return "OK|" + idPartidaActual;
     }
 
+    /**
+     * Busca un peer registrado por su identificador.
+     * @param idPeerBuscado identificador del peer.
+     * @return cadena con los datos del peer o {@code NO_ENCONTRADO}.
+     */
     private String buscarPeer(String idPeerBuscado) {
         for (String existente : peersRegistrados) {
             String[] campos = existente.split(",");
@@ -201,6 +280,11 @@ public class ServicioDirectorioP2P {
         return "NO_ENCONTRADO";
     }
 
+    /**
+     * Devuelve todos los peers registrados separados por punto y coma.
+     * @param idPartidaFiltro filtro opcional por identificador de partida.
+     * @return listado serializado de peers o cadena vacía.
+     */
     private String listarPeers(String idPartidaFiltro) {
         if (idPartidaActual == null || peersRegistrados.isEmpty()) {
             return "";

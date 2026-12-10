@@ -5,6 +5,9 @@ package presentacion;
  */
 public interface IOperacionesModelo {
 
+    /*
+    Delega al modelo la selección de un punto.
+    */
     void seleccionarPunto(int x, int y);
 
 }

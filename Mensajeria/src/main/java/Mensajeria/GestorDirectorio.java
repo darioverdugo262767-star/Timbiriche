@@ -2,7 +2,6 @@ package Mensajeria;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * Gestiona el directorio local del cliente y los mensajes administrativos
@@ -10,16 +9,53 @@ import java.util.Objects;
  */
 public class GestorDirectorio implements IAdministrativo {
 
+    /*
+    Fachada de mensajería utilizada para enviar mensajes administrativos al Broker.
+    */
     private final FachadaMensajeria mensajeria;
+
+    /*
+    Cola bloqueante interna para desacoplar la recepción y procesamiento de mensajes de control.
+    */
     private final ColaEntrada administrativos;
+
+    /*
+    Tabla local que asocia los nombres de buzones con sus direcciones físicas (IP y puerto).
+    */
     private final DirectorioLocal directorio;
+
+    /*
+    Identificador lógico del servidor Broker en el directorio.
+    */
     private final String nombreBroker;
+
+    /*
+    Dirección física (IP y puerto) del servidor Broker.
+    */
     private final DireccionFisica direccionBroker;
 
+    /*
+    Hilo dedicado a leer y aplicar las actualizaciones administrativas entrantes.
+    */
     private final Thread hiloProcesamiento;
+
+    /*
+    Hilo dedicado al envío periódico de señales ALIVE hacia el Broker.
+    */
     private final Thread hiloAlive;
+
+    /*
+    Bandera que controla el ciclo de vida de los hilos del gestor.
+    */
     private volatile boolean activo;
 
+    /**
+     * Construye el gestor de directorio e inicializa la entrada del Broker en el directorio local.
+     * @param mensajeria fachada del componente de mensajería.
+     * @param directorio directorio local donde se almacenan los peers conocidos.
+     * @param nombreBroker nombre lógico del Broker.
+     * @param direccionBroker dirección física (IP y puerto) del Broker.
+     */
     public GestorDirectorio(FachadaMensajeria mensajeria,
             DirectorioLocal directorio, String nombreBroker,
             DireccionFisica direccionBroker) {
@@ -40,6 +76,9 @@ public class GestorDirectorio implements IAdministrativo {
         hiloAlive.setDaemon(true);
     }
 
+    /**
+     * Inicia los hilos de procesamiento y latidos, y solicita el registro del buzón local ante el Broker.
+     */
     public synchronized void iniciar() {
         if (activo) {
             return;
@@ -50,23 +89,37 @@ public class GestorDirectorio implements IAdministrativo {
         registrarConBroker();
     }
 
+    /**
+     * Detiene el procesamiento de mensajes administrativos y el envío de latidos.
+     */
     public void detener() {
         activo = false;
         hiloProcesamiento.interrupt();
         hiloAlive.interrupt();
     }
 
+    /**
+     * Envía una solicitud de alta de buzón al Broker para anunciar el nodo local.
+     */
     public void registrarConBroker() {
         mensajeria.enviarAdministrativo(
                 TipoMensaje.REGISTRAR_BUZON, nombreBroker, "");
     }
 
+    /**
+     * Notifica al Broker la baja del buzón local y detiene el gestor de directorio.
+     */
     public void solicitarBaja() {
         mensajeria.enviarAdministrativo(
                 TipoMensaje.DESACTIVAR_BUZON, nombreBroker, "");
         detener();
     }
 
+    /**
+     * Encola un mensaje administrativo recibido para ser procesado de forma asíncrona.
+     * @param mensaje mensaje completo de tipo administrativo.
+     * @throws IllegalStateException si el hilo es interrumpido al encolar el mensaje.
+     */
     @Override
     public void procesar(IMensajeCompleto mensaje) {
         if (mensaje == null) {
@@ -81,6 +134,9 @@ public class GestorDirectorio implements IAdministrativo {
         }
     }
 
+    /**
+     * Ciclo continuo que extrae mensajes de la cola administrativa y delega su interpretación.
+     */
     private void procesarCola() {
         while (activo) {
             try {
@@ -98,6 +154,10 @@ public class GestorDirectorio implements IAdministrativo {
         }
     }
 
+    /**
+     * Aplica las actualizaciones de directorio o maneja los eventos de control enviados por el Broker.
+     * @param mensaje mensaje administrativo recibido.
+     */
     private void procesarMensaje(IMensajeCompleto mensaje) {
         if (!nombreBroker.equals(mensaje.getRemitente())) {
             return;
@@ -135,6 +195,13 @@ public class GestorDirectorio implements IAdministrativo {
         }
     }
 
+    /**
+     * Parsea el contenido textual de un mensaje TipoMensaje#DIRECTORIO_COMPLETO
+     * con formato nombre|ip|puerto por línea en un mapa de direcciones físicas.
+     * @param contenido carga útil con el listado completo de clientes conectados.
+     * @return mapa ordenado de nombres de buzón hacia sus direcciones físicas.
+     * @throws IllegalArgumentException si algún registro tiene formato inválido o nombres duplicados.
+     */
     private Map<String, DireccionFisica> leerDirectorio(String contenido) {
         Map<String, DireccionFisica> resultado = new LinkedHashMap<>();
         if (contenido == null || contenido.isEmpty()) {
@@ -164,6 +231,10 @@ public class GestorDirectorio implements IAdministrativo {
         return resultado;
     }
 
+    /**
+     * Envía cada 3 segundos una señal TipoMensaje#ALIVE al Broker
+     * para confirmar que el nodo local sigue activo.
+     */
     private void enviarLatidos() {
         while (activo) {
             try {

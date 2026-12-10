@@ -4,7 +4,6 @@ import Contratos.ITransporteTCP;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.ObjectOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -14,12 +13,36 @@ import java.util.Objects;
  */
 public class Sender {
 
+    /*
+    Transporte TCP utilizado para abrir conexiones y transmitir tramas de bytes.
+    */
     private final ITransporteTCP tcp;
+    
+    /*
+    Cola bloqueante de mensajes pendientes de envío.
+    */
     private final ColaSalida salida;
+    
+    /*
+    Caché de conexiones TCP activas indexadas por "ip:puerto".
+    */
     private final Map<String, String> conexiones = new HashMap<>();
+    
+    /*
+    Hilo dedicado a procesar continuamente la cola de salida.
+    */
     private final Thread hilo;
+    
+    /*
+    Bandera que controla el ciclo de ejecución del hilo de envío.
+    */
     private volatile boolean activo;
 
+    /**
+     * Construye el consumidor de salida asociado al transporte TCP.
+     * @param tcp transporte TCP encargado del envío físico de datos.
+     * @param salida cola de salida de donde se extraen los mensajes completos.
+     */
     public Sender(ITransporteTCP tcp, ColaSalida salida) {
         this.tcp = tcp;
         this.salida = Objects.requireNonNull(salida, "salida");
@@ -27,6 +50,9 @@ public class Sender {
         hilo.setDaemon(true);
     }
 
+    /**
+     * Inicia el hilo encargado de consumir y enviar los mensajes de la cola de salida.
+     */
     public synchronized void iniciar() {
         if (activo) {
             return;
@@ -35,11 +61,18 @@ public class Sender {
         hilo.start();
     }
 
+    /**
+     * Detiene el procesamiento de envíos e interrumpe el hilo trabajador.
+     */
     public void detener() {
         activo = false;
         hilo.interrupt();
     }
 
+    /**
+     * Ciclo continuo que extrae mensajes de {@link ColaSalida}, reutiliza o establece
+     * la conexión TCP hacia el destino y transmite el mensaje serializado.
+     */
     private void procesarSalida() {
         while (activo) {
             try {
@@ -74,6 +107,12 @@ public class Sender {
         }
     }
 
+    /**
+     * Convierte un objeto {@link IMensajeCompleto} en un arreglo de bytes mediante serialización Java.
+     * @param mensaje mensaje completo a serializar.
+     * @return representación binaria del mensaje.
+     * @throws IOException si ocurre un error de escritura en el flujo de bytes.
+     */
     private byte[] serializar(IMensajeCompleto mensaje)
             throws IOException {
 

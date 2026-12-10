@@ -16,23 +16,48 @@ import modelo.NodoArbolTablero;
  */
 public final class ControlPresentacionPartida {
 
+    /*
+    Contrato de solo lectura hacia el modelo.
+    */
     private final modelo.IConsultaModelo consultaModelo;
+    
+    /*
+    Contrato de operaciones hacia el modelo.
+    */
     private final modelo.IOperacionesModelo operacionesModelo;
 
+    /**
+     * Construye el controlador de presentación.
+     * @param consultaModelo interfaz de consulta del modelo.
+     * @param operacionesModelo interfaz de operaciones del modelo.
+     */
     public ControlPresentacionPartida(modelo.IConsultaModelo consultaModelo,
             modelo.IOperacionesModelo operacionesModelo) {
         this.consultaModelo = consultaModelo;
         this.operacionesModelo = operacionesModelo;
     }
 
+    /**
+     * Delega al modelo la selección de un punto.
+     * @param x coordenada horizontal del punto.
+     * @param y coordenada vertical del punto.
+     */
     public void seleccionarPunto(int x, int y) {
         operacionesModelo.seleccionarPunto(x, y);
     }
 
+    /**
+     * Obtiene los datos de jugadores formateados para el marcador.
+     * @return lista inmutable de JugadorVista.
+     */
     public List<JugadorVista> obtenerVistaMarcador() {
         return prepararMarcador();
     }
 
+    /**
+     * Construye la vista del marcador con puntaje y turno activo.
+     * @return lista inmutable de JugadorVista.
+     */
     public List<JugadorVista> prepararMarcador() {
         List<JugadorVista> resultado = new ArrayList<>();
         for (Jugador j : consultaModelo.getJugadores()) {
@@ -42,6 +67,10 @@ public final class ControlPresentacionPartida {
         return Collections.unmodifiableList(resultado);
     }
 
+    /**
+     * Obtiene las coordenadas de los nodos del tablero para dibujar.
+     * @return lista inmutable de PuntoVista.
+     */
     public List<PuntoVista> obtenerVistaTablero() {
         List<PuntoVista> resultado = new ArrayList<>();
         for (NodoArbolTablero nodo : consultaModelo.getNodos()) {
@@ -50,6 +79,10 @@ public final class ControlPresentacionPartida {
         return Collections.unmodifiableList(resultado);
     }
 
+    /**
+     * Obtiene las líneas trazadas con el color de su dueño.
+     * @return lista inmutable de LineaVista.
+     */
     public List<LineaVista> obtenerLineasOcupadas() {
         List<LineaVista> resultado = new ArrayList<>();
         for (Linea linea : consultaModelo.getLineas()) {
@@ -61,6 +94,10 @@ public final class ControlPresentacionPartida {
         return Collections.unmodifiableList(resultado);
     }
 
+    /**
+     * Obtiene los cuadros cerrados con su propietario y color.
+     * @return lista inmutable de CuadroVista.
+     */
     public List<CuadroVista> obtenerCuadrosConDueno() {
         List<CuadroVista> resultado = new ArrayList<>();
         for (Cuadro cuadro : consultaModelo.getCuadros()) {
@@ -71,13 +108,21 @@ public final class ControlPresentacionPartida {
         }
         return Collections.unmodifiableList(resultado);
     }
-
+    
+    /**
+     * Obtiene el punto actualmente preseleccionado.
+     * @return PuntoVista seleccionado o null si no hay ninguno.
+     */
     public PuntoVista obtenerSeleccion() {
         Integer x = consultaModelo.getXPuntoSeleccionado();
         Integer y = consultaModelo.getYPuntoSeleccionado();
         return x == null || y == null ? null : new PuntoVista(x, y);
     }
 
+    /**
+     * Obtiene los puntos vecinos disponibles desde la selección actual.
+     * @return lista inmutable de PuntoVista adyacentes libres.
+     */
     public List<PuntoVista> obtenerAdyacentesDisponibles() {
         PuntoVista seleccion = obtenerSeleccion();
         if (seleccion == null) {
@@ -102,6 +147,14 @@ public final class ControlPresentacionPartida {
         return Collections.unmodifiableList(resultado);
     }
 
+    /**
+     * Verifica si ya existe una línea ocupada entre dos coordenadas.
+     * @param x1 coordenada X inicial.
+     * @param y1 coordenada Y inicial.
+     * @param x2 coordenada X final.
+     * @param y2 coordenada Y final.
+     * @return true si la línea está dibujada, false en caso contrario.
+     */
     private boolean estaDibujada(int x1, int y1, int x2, int y2) {
         for (Linea linea : consultaModelo.getLineas()) {
             if (linea.estaOcupada()
@@ -115,6 +168,12 @@ public final class ControlPresentacionPartida {
 
     /**
      * Traduccion centralizada para que clic y dibujo coincidan exactamente.
+     * @param x columna del nodo en el modelo.
+     * @param y fila del nodo en el modelo.
+     * @param ancho ancho del área de dibujo en píxeles.
+     * @param alto alto del área de dibujo en píxeles.
+     * @param margen margen exterior en píxeles.
+     * @return punto en coordenadas de pantalla o null si las dimensiones son inválidas.
      */
     public Point traducirModeloACoordenadasPantalla(int x, int y, int ancho, int alto, int margen) {
         int cols = consultaModelo.getColumnasNodos();
@@ -128,6 +187,15 @@ public final class ControlPresentacionPartida {
                 (int) Math.round(margen + y * pasoY));
     }
 
+    /**
+     * Convierte un clic en píxeles al nodo del tablero más cercano dentro de tolerancia.
+     * @param px coordenada X del clic.
+     * @param py coordenada Y del clic.
+     * @param ancho ancho del área de dibujo en píxeles.
+     * @param alto alto del área de dibujo en píxeles.
+     * @param margen margen exterior en píxeles.
+     * @return PuntoVista detectado o null si está fuera de tolerancia.
+     */
     public PuntoVista traducirClickACoordenadas(int px, int py, int ancho, int alto, int margen) {
         int cols = consultaModelo.getColumnasNodos();
         int filas = consultaModelo.getFilasNodos();
@@ -146,10 +214,18 @@ public final class ControlPresentacionPartida {
         return real.distance(px, py) <= tolerancia ? new PuntoVista(x, y) : null;
     }
 
+    /**
+     * Obtiene el texto con el estado o resultado final de la partida.
+     * @return cadena descriptiva del resultado.
+     */
     public String obtenerResultado() {
         return prepararScore();
     }
 
+    /**
+     * Formatea el mensaje de ganador, empate o partida en curso.
+     * @return texto del marcador final.
+     */
     public String prepararScore() {
         if (!consultaModelo.estaFinalizada()) {
             return "Partida en curso";
@@ -168,24 +244,44 @@ public final class ControlPresentacionPartida {
         return resultado.toString();
     }
 
+    /**
+     * Obtiene la cantidad de columnas de nodos del tablero.
+     * @return número de columnas.
+     */
     public int getColumnasNodos() {
         return consultaModelo.getColumnasNodos();
     }
 
+    /**
+     * Obtiene la cantidad de filas de nodos del tablero.
+     * @return número de filas.
+     */
     public int getFilasNodos() {
         return consultaModelo.getFilasNodos();
     }
 
+    /**
+     * Obtiene el nombre del jugador en turno.
+     * @return nombre del jugador actual o null si no existe.
+     */
     public String getTurnoActual() {
         Jugador actual = consultaModelo.getTurnoActual();
         return actual == null ? null : actual.getNombre();
     }
 
+    /**
+     * Obtiene el color del jugador en turno.
+     * @return color del jugador actual o amarillo por defecto.
+     */
     public Color getColorTurno() {
         Jugador actual = consultaModelo.getTurnoActual();
         return actual == null ? Color.YELLOW : actual.getColor();
     }
 
+    /**
+     * Indica si la partida ha finalizado.
+     * @return true si terminó, false en caso contrario.
+     */
     public boolean estaFinalizada() {
         return consultaModelo.estaFinalizada();
     }
